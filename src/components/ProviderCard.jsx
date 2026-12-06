@@ -1,19 +1,19 @@
-const p = provider.providerProfile || {};
-const category = p.category || provider.category;
-const rate = p.hourlyRate ?? provider.rate;
-const verified = p.verificationStatus === 'Verified' || provider.verified;
-
 import { BadgeCheck, MapPin } from 'lucide-react';
 import { useLang } from '../context/LangContext';
 import { pkr } from '../utils/constants';
 
-// Non-circular avatar frame (rounded-2xl) per the brand rules.
 export default function ProviderCard({ provider, onBook }) {
   const { t } = useLang();
+
+  const p = provider.providerProfile || {};
+  const category = p.category || provider.category;
+  const rate = p.hourlyRate ?? provider.rate;
+  const verified = p.verificationStatus === 'Verified' || provider.verified;
+
   const name = provider.user?.name || provider.name || 'Provider';
   const initials = name
     .split(' ')
-    .map((p) => p[0])
+    .map((w) => w[0])
     .slice(0, 2)
     .join('')
     .toUpperCase();
@@ -30,8 +30,8 @@ export default function ProviderCard({ provider, onBook }) {
         </div>
         <div className="min-w-0">
           <h3 className="truncate text-base font-bold">{name}</h3>
-          <p className="text-sm text-ink-soft">{provider.category}</p>
-          {provider.verified && (
+          <p className="text-sm text-ink-soft">{category}</p>
+          {verified && (
             <span className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-gold-soft px-2 py-0.5 text-xs font-bold text-gold">
               <BadgeCheck className="h-3.5 w-3.5" /> {t('verifiedPro')}
             </span>
@@ -44,7 +44,7 @@ export default function ProviderCard({ provider, onBook }) {
           <MapPin className="h-4 w-4" /> {provider.area}
         </span>
         <span className="font-bold text-emerald-dark">
-          {pkr(provider.rate)} <span className="text-xs font-medium text-ink-soft">/ visit</span>
+          {pkr(rate)} <span className="text-xs font-medium text-ink-soft">/ visit</span>
         </span>
       </div>
 
