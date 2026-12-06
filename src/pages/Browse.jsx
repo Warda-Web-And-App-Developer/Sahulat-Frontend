@@ -16,19 +16,28 @@ export default function Browse() {
   const [providers, setProviders] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Re-fetch whenever a filter changes.
-  useEffect(() => {
-    let alive = true;
-    setLoading(true);
+useEffect(() => {
+  let alive = true;
+
+  const load = (showSpinner) => {
+    if (showSpinner) setLoading(true);
     api
-      .get('/providers', { params: { category: category || undefined, area: area || undefined, verified: true } })
-      .then(({ data }) => alive && setProviders(data.providers || data || []))
+      .get('/providers/verified', {
+        params: { category: category || undefined, area: area || undefined },
+      })
+      .then(({ data }) => alive && setProviders(data.providers || []))
       .catch(() => alive && setProviders([]))
       .finally(() => alive && setLoading(false));
-    return () => {
-      alive = false;
-    };
-  }, [category, area]);
+  };
+
+  load(true);
+  const timer = setInterval(() => load(false), 15000); // refreshes every 15 seconds
+  return () => {
+    alive = false;
+    clearInterval(timer);
+  };
+}, [category, area]);
+ 
 
   const onBook = (p) => {
     const id = p._id || p.id;
