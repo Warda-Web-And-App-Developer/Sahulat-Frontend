@@ -19,35 +19,34 @@ export default function AdminDashboard() {
   const [category, setCategory] = useState('');
   const [area, setArea] = useState('');
 
-  const load = useCallback(async () => {
-    try {
-      const [s, p, b] = await Promise.all([
-        api.get('/admin/stats'),
-        api.get('/admin/providers/pending'),
-        api.get('/admin/bookings'),
-      ]);
-      setStats(s.data.stats || s.data);
-      setPending(p.data.providers || p.data || []);
-      setBookings(b.data.bookings || b.data || []);
-    } catch (e) {
-      setError(errMsg(e, 'Could not load admin data'));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+ const load = useCallback(async () => {
+  const [s, p, b] = await Promise.allSettled([
+    api.get('/admin/stats'),
+    api.get('/admin/providers', { params: { status: 'Pending' } }),
+    api.get('/admin/bookings'),
+  ]);
+  if (s.status === 'fulfilled') setStats(s.value.data);
+  if (p.status === 'fulfilled') setPending(p.value.data.providers || []);
+  if (b.status === 'fulfilled') setBookings(b.value.data.bookings || []);
+  const failed = [s, p, b].find((r) => r.status === 'rejected');
+  if (failed) setError(errMsg(failed.reason, 'Could not load admin data'));
+  setLoading(false);
+}, []);
 
   useEffect(() => {
     load();
   }, [load]);
 
   const decide = async (id, action) => {
-    try {
-      await api.patch(`/admin/providers/${id}/${action}`);
-      setPending((prev) => prev.filter((p) => (p._id || p.id) !== id));
-    } catch (e) {
-      setError(errMsg(e, 'Action failed'));
-    }
-  };
+  try {
+    await api.patch(`/admin/providers/${id}/verify`, {
+      status: action === 'verify' ? 'Verified' : 'Rejected',
+    });
+    setPending((prev) => prev.filter((p) => (p._id || p.id) !== id));
+  } catch (e) {
+    setError(errMsg(e, 'Action failed'));
+  }
+};
 
   // Client-side search + filters over the bookings list.
   const filtered = useMemo(() => {
@@ -78,9 +77,9 @@ export default function AdminDashboard() {
 
       {/* Breakdowns */}
       <div className="mb-8 flex flex-col gap-4 lg:flex-row">
-        <Breakdown title={t('byStatus')} data={stats?.byStatus} colorFor={(k) => STATUS_STYLES[k]?.fg} label={ts} />
-        <Breakdown title={t('byCategory')} data={stats?.byCategory} />
-        <Breakdown title={t('byArea')} data={stats?.byArea} />
+        <Breakdown title={t('byStatus')} data={stats?.bookingsByStatus} colorFor={(k) => STATUS_STYLES[k]?.fg} label={ts} />
+        <Breakdown title={t('byCategory')} data={stats?.bookingsByCategory} />
+<Breakdown title={t('byArea')} data={stats?.bookingsByArea} />
       </div>
 
       {/* Verification queue */}
@@ -97,10 +96,10 @@ export default function AdminDashboard() {
                   <div>
                     <p className="font-semibold">{p.user?.name || p.name}</p>
                     <p className="text-xs text-ink-soft">
-                      {p.category} · {p.area} · {pkr(p.rate)}
+                      {p.providerProfile?.category} · {p.area} · {pkr(p.providerProfile?.hourlyRate)}
                     </p>
-                    {p.documentUrl && (
-                      <a href={p.documentUrl} target="_blank" rel="noreferrer" className="text-xs font-semibold text-emerald-dark underline">
+                  {p.providerProfile?.documentUrl && (
+                      <a href={p.providerProfile?.documentUrl} target="_blank" rel="noreferrer" className="text-xs font-semibold text-emerald-dark underline">
                         Document
                       </a>
                     )}

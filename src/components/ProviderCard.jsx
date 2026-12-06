@@ -1,3 +1,8 @@
+const p = provider.providerProfile || {};
+const category = p.category || provider.category;
+const rate = p.hourlyRate ?? provider.rate;
+const verified = p.verificationStatus === 'Verified' || provider.verified;
+
 import { BadgeCheck, MapPin } from 'lucide-react';
 import { useLang } from '../context/LangContext';
 import { pkr } from '../utils/constants';
