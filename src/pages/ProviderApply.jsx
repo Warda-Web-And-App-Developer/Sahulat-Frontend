@@ -26,7 +26,7 @@ export default function ProviderApply() {
     // Multipart upload: the backend (Multer -> Cloudinary) reads the "document" field.
     const fd = new FormData();
     fd.append('category', v.category);
-    fd.append('rate', v.rate);
+   fd.append('hourlyRate', v.rate);
     fd.append('area', v.area);
     fd.append('document', v.document[0]);
     try {
